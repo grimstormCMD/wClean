@@ -68,6 +68,7 @@ sealed class IsoView : View
         return p;
     }
 
+    internal void Demo() => src = new IsoInfo { Path = @"C:\Win11.iso", Version = "10.0.26300.1", Language = "sv-SE", Arch = "x64", Signed = true, Sha256 = new string('A', 64) };
     async void PickFile()
     {
         var d = new OpenFileDialog { Filter = "ISO-filer|*.iso", InitialDirectory = Known.Downloads() ?? "" };
