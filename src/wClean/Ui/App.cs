@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -27,6 +28,8 @@ static class Program
 
     static int Start(string[] args, int i)
     {
+        // Texterna är på svenska, så tal och datum ska vara det också.
+        CultureInfo.DefaultThreadCurrentCulture = Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
         using var one = new Mutex(true, @"Local\wClean-app", out var first);
         if (!first) { MessageBox.Show("wClean är redan öppet.", "wClean"); return 0; }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
