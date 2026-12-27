@@ -41,3 +41,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: bilder, path: bilder/*.png }
+      - name: Små bilder i loggen (tillfälligt)
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem bilder/*.png | ForEach-Object {
+            $a=[Drawing.Image]::FromFile($_.FullName); $b=New-Object Drawing.Bitmap 900,([int](900*$a.Height/$a.Width)); $g=[Drawing.Graphics]::FromImage($b); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($a,0,0,$b.Width,$b.Height)
+            $m=New-Object IO.MemoryStream; $b.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); $s=[Convert]::ToBase64String($m.ToArray())
+            for($i=0;$i -lt $s.Length;$i+=4000){ "BILD $($_.BaseName) " + $s.Substring($i,[Math]::Min(4000,$s.Length-$i)) }
+          }
