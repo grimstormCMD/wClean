@@ -18,6 +18,27 @@ public class WindowsTests : IDisposable
     string D(params string[] p) { var x = Path.Combine(new[] { dir }.Concat(p).ToArray()); Directory.CreateDirectory(Path.GetDirectoryName(x)!); return x; }
 
     [Fact]
+    public void Long_text_in_a_row_wraps_instead_of_being_cut()
+    {
+        double column = 0, width = 0, height = 0; Exception? error = null;
+        var t = new Thread(() =>
+        {
+            try
+            {
+                var value = WClean.Ui.H.Text("Återställs i Enhetshanteraren eller med återställningspunkten");
+                var row = WClean.Ui.H.Row("Namn", "Förklaring", value);
+                row.Measure(new System.Windows.Size(700, 500)); row.Arrange(new System.Windows.Rect(0, 0, 700, 500));
+                column = System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot(value).Width - 16; width = value.ActualWidth; height = value.ActualHeight;
+            }
+            catch (Exception e) { error = e; }
+        });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        Assert.Null(error);
+        Assert.InRange(width, 100, column + .5);
+        Assert.True(height > 30, $"Texten ligger på en rad, höjd {height}.");
+    }
+
+    [Fact]
     public void Registry_round_trip()
     {
         var r = new WinRegistry(); const string k = @"HKCU\Software\wCleanTest\Under";

@@ -335,7 +335,7 @@ sealed class UpdatesView : View
         List<AppUpdate> a = PickedApps; List<DriverUpdate> d = PickedDrivers;
         M.Review("Installera de här uppdateringarna?", "Spara ditt arbete och stäng programmen först." + (d.Count > 0 ? " En återställningspunkt skapas innan drivrutiner byts." : ""),
             a.Select(x => new ReviewItem { Name = x.Name, Change = $"{x.From} blir {x.To}", Undo = "Går inte att ångra", Ok = false })
-             .Concat(d.Select(x => new ReviewItem { Name = x.Title, Change = $"Ny version från {x.Date:yyyy-MM-dd}", Undo = "Återställs i Enhetshanteraren eller med återställningspunkten" })), "Installera", async () =>
+             .Concat(d.Select(x => new ReviewItem { Name = x.Title, Change = $"Ny version från {x.Date:yyyy-MM-dd}. Den gamla går att få tillbaka i Enhetshanteraren eller med återställningspunkten.", Undo = "Går att återställa" })), "Installera", async () =>
         {
             var done = new List<string>(); var failed = new List<string>(); var reboot = false;
             await M.Work("Installerar", (p, ct) =>

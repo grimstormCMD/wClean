@@ -116,13 +116,15 @@ static class H
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MaxWidth = 260 });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var text = Stack(Text(name, 14, "Ink", true), desc.Length > 0 ? Text(desc, 13, "Mut").At(0, 2) : null);
         text.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(text, 1);
         g.Children.Add(text);
         void Put(UIElement? e, int col, double left, double right) { if (e is not FrameworkElement f) return; Grid.SetColumn(f, col); f.VerticalAlignment = VerticalAlignment.Center; f.Margin = new Thickness(left, 0, right, 0); g.Children.Add(f); }
+        // Gränsen sitter på texten och inte på kolumnen. Annars klipps lång text i stället för att radbrytas.
+        if (value is TextBlock v) { v.MaxWidth = 240; v.TextAlignment = TextAlignment.Right; }
         Put(icon, 0, 0, 14); Put(value, 2, 16, 0); Put(control, 3, 16, 0);
         var b = new Border { Child = g, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(18, 11, 18, 11), MinHeight = 62 };
         b.SetResourceReference(Border.BorderBrushProperty, "Line");
