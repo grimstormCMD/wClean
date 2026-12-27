@@ -96,7 +96,8 @@ sealed class MainWindow : Window
         Content = root;
 
         if (Perf.Active) { StopPerf(); toast = "Prestandaläget var på när wClean avbröts. Nu är det avstängt och återställt."; }
-        Go(current);
+        // Först när fönstret visas finns tråden som bakgrundsarbetet ska återvända till.
+        Loaded += (_, _) => Go(current);
     }
 
     // ---- Tema ----
