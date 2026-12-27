@@ -19,6 +19,7 @@ sealed class IsoView : View
     List<UsbDisk>? disks; UsbDisk? disk;
     public IsoView(MainWindow m) : base(m) { }
     public override string Label => "Installera om";
+    public override string Icon => "\uE88E";
     public override async Task Load()
     {
         disks = (await Task.Run(() => Usb.List())).Where(d => d.Reject is null).ToList();
@@ -28,35 +29,37 @@ sealed class IsoView : View
     public override UIElement Build()
     {
         var p = Page("Installera om", "Gör en ISO med Windows 11 Pro och en startbar USB, så att du kan installera om en dator från grunden.");
-        p.Children.Add(Head("1. Hämta Windows från Microsoft"));
+        p.Children.Add(Step(1, "Hämta Windows från Microsoft"));
+        var get = new List<UIElement>();
         // Utforskaren öppnar länken, så att webbläsaren inte ärver administratörsbehörighet.
-        p.Children.Add(Row("Senaste versionen", "Välj Windows 11 (multi-edition ISO) och ditt språk på Microsofts sida.", null, Btn("Öppna sidan", () => Process.Start("explorer.exe", Site)?.Dispose())));
-        p.Children.Add(Row("ISO-filen", src is null ? "Välj filen när hämtningen är klar." : src.Path, null, Btn(src is null ? "Välj fil" : "Byt fil", PickFile)));
+        get.Add(Row("Senaste versionen", "Välj Windows 11 (multi-edition ISO) och ditt språk på Microsofts sida.", null, Btn("Öppna sidan", () => Process.Start("explorer.exe", Site)?.Dispose()), Tile("\uE774")));
+        get.Add(Row("ISO-filen", src is null ? "Välj filen när hämtningen är klar." : src.Path, null, Btn(src is null ? "Välj fil" : "Byt fil", PickFile), Tile("\uE958")));
         if (src is not null)
         {
             var old = src.Build < IsoInfo.Latest;
-            p.Children.Add(Row("Windows 11 Pro", $"Version {src.Version}, {src.Language}, {src.Arch}." + (old ? " Det kan vara en äldre version än 26H2. Hämta en ny på Microsofts sida om du vill ha den senaste." : ""), Text(src.Signed ? "Signerad av Microsoft" : "Saknar Microsofts signatur", 14, src.Signed && !old ? "Ok" : "Warn", !src.Signed)));
+            get.Add(Row("Windows 11 Pro", $"Version {src.Version}, {src.Language}, {src.Arch}." + (old ? " Det kan vara en äldre version än 26H2. Hämta en ny på Microsofts sida om du vill ha den senaste." : ""), Text(src.Signed ? "Signerad av Microsoft" : "Saknar Microsofts signatur", 14, src.Signed && !old ? "Ok" : "Warn", !src.Signed), null, Tile("\uE782")));
             var sha = new TextBox { Text = src.Sha256, IsReadOnly = true, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 13, TextWrapping = TextWrapping.Wrap };
             sha.SetResourceReference(Control.ForegroundProperty, "Mut");
-            p.Children.Add(Stack(Text("Kontrollsumma att jämföra med Microsofts sida (SHA-256):", 14, "Mut"), sha).At(0, 6, 0, 10));
+            get.Add(new Border { Padding = new Thickness(68, 0, 18, 14), Child = Stack(Text("Kontrollsumma att jämföra med Microsofts sida (SHA-256):", 13, "Mut"), sha) });
         }
-        p.Children.Add(Head("2. Skapa ISO med bara Pro"));
-        p.Children.Add(Row("Ta med mina val i Förenkla", "Nya konton på datorn får samma inställningar som du har nu.", null, Switch("Ta med mina val i Förenkla", myTweaks, v => myTweaks = v)));
-        p.Children.Add(Row("Utelämna förinstallerade appar", "Solitaire Collection, Nyheter, Clipchamp och Microsoft 365. De finns i Microsoft Store.", null, Switch("Utelämna förinstallerade appar", noExtras, v => noExtras = v)));
+        p.Children.Add(Card(get));
+        p.Children.Add(Step(2, "Skapa ISO med bara Pro"));
         var make = Btn("Skapa ISO", Make, "Primary"); make.IsEnabled = src is { Signed: true };
-        p.Children.Add(Row("Ny ISO", made.Length > 0 ? made : "Tar 10 till 40 minuter. Stäng av båda valen för en Windows utan anpassningar.", null, make));
-        p.Children.Add(Head("3. Gör en startbar USB"));
-        if (disks is null) p.Children.Add(Text("Letar efter USB-minnen.", 15, "Mut"));
-        else if (disks.Count == 0) p.Children.Add(Row("Inget USB-minne hittades", "Sätt i ett på minst 8 GB. Diskar över 256 GB visas inte, för att skydda din lagring.", null, Btn("Sök igen", () => M.Reload(this))));
+        p.Children.Add(Card(Row("Ta med mina val i Förenkla", "Nya konton på datorn får samma inställningar som du har nu.", null, Switch("Ta med mina val i Förenkla", myTweaks, v => myTweaks = v), Tile("\uE771")),
+            Row("Utelämna förinstallerade appar", "Solitaire Collection, Nyheter, Clipchamp och Microsoft 365. De finns i Microsoft Store.", null, Switch("Utelämna förinstallerade appar", noExtras, v => noExtras = v), Tile("\uE71D")),
+            Row("Ny ISO", made.Length > 0 ? made : "Tar 10 till 40 minuter. Stäng av båda valen för en Windows utan anpassningar.", null, make, Tile("\uE958"))));
+        p.Children.Add(Step(3, "Gör en startbar USB"));
+        if (disks is null) p.Children.Add(Empty("\uE88E", "Letar efter USB-minnen."));
+        else if (disks.Count == 0) p.Children.Add(Card(Row("Inget USB-minne hittades", "Sätt i ett på minst 8 GB. Diskar över 256 GB visas inte, för att skydda din lagring.", null, Btn("Sök igen", () => M.Reload(this)), Tile("\uE88E"))));
         else
         {
-            foreach (var d in disks)
+            p.Children.Add(Card(disks.Select(d =>
             {
                 var r = new RadioButton { Content = "Välj", GroupName = "usb", IsChecked = disk is not null && d.SameAs(disk), Width = 72 };
                 r.SetResourceReference(FrameworkElement.StyleProperty, "Seg");
                 r.Checked += (_, _) => { disk = d; M.Show(); };
-                p.Children.Add(Row(d.Name, $"{Fmt.Size(d.Size)}" + (d.Letters.Length > 0 ? ", " + d.Letters : ""), null, r));
-            }
+                return (UIElement)Row(d.Name, $"{Fmt.Size(d.Size)}" + (d.Letters.Length > 0 ? ", " + d.Letters : ""), null, r, Tile("\uE88E"));
+            })));
             var write = Btn("Skriv till USB", WriteUsb, "Primary"); write.IsEnabled = disk is not null && (made.Length > 0 || src is { Signed: true });
             var buttons = Wrap(Btn("Sök igen", () => M.Reload(this)), write.At(12)).At(0, 12); buttons.HorizontalAlignment = HorizontalAlignment.Right;
             p.Children.Add(buttons);

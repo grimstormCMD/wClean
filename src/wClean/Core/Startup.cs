@@ -8,7 +8,7 @@ namespace WClean.Core;
 
 public sealed class StartupItem
 {
-    public string Name = "", Command = "", Publisher = "", ApprovedPath = "", ApprovedName = "";
+    public string Name = "", Command = "", Publisher = "", ApprovedPath = "", ApprovedName = "", File = "";
     public bool Enabled;
     public bool Keep;
 }
@@ -53,7 +53,7 @@ public static class Startup
             }
             list.Add(new StartupItem
             {
-                Name = title, Command = cmd, Publisher = pub, ApprovedPath = approved, ApprovedName = approvedName,
+                Name = title, Command = cmd, File = exe ?? cmd, Publisher = pub, ApprovedPath = approved, ApprovedName = approvedName,
                 Enabled = IsEnabled(reg.Get(approved, approvedName)),
                 Keep = name.IndexOf("SecurityHealth", StringComparison.OrdinalIgnoreCase) >= 0
             });

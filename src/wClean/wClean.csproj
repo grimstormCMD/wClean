@@ -8,7 +8,8 @@
     <Nullable>enable</Nullable>
     <RootNamespace>WClean</RootNamespace>
     <AssemblyName>wClean</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
+    <ApplicationIcon>Assets/wClean.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateSupportedRuntime>true</GenerateSupportedRuntime>
     <DebugType>embedded</DebugType>
@@ -26,6 +27,7 @@
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="Microsoft.VisualBasic" />
     <EmbeddedResource Include="Ui/Styles.xaml" LogicalName="Styles.xaml" />
+    <EmbeddedResource Include="Assets/wClean.ico" LogicalName="wClean.ico" />
     <InternalsVisibleTo Include="wClean.Tests" />
   </ItemGroup>
 </Project>

@@ -28,6 +28,8 @@ abstract class View
     protected View(MainWindow m) => M = m;
     protected readonly MainWindow M;
     public abstract string Label { get; }
+    /// <summary>Symbol ur Windows ikonfont.</summary>
+    public abstract string Icon { get; }
     public virtual string Badge => "";
     /// <summary>Hämtar data första gången vyn visas.</summary>
     public virtual Task Load() => Task.CompletedTask;
@@ -63,10 +65,12 @@ sealed class MainWindow : Window
         History = store.Load<List<HistoryEntry>>("historik");
         Perf = store.Load<PerfState>("prestandalage");
         Title = "wClean";
-        Width = 1200; Height = 820; MinWidth = 820; MinHeight = 560;
+        Width = 1200; Height = 820; MinWidth = 960; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
+        FontSize = 14;
         UseLayoutRounding = true;
+        using (var s = typeof(MainWindow).Assembly.GetManifestResourceStream("wClean.ico")!) Icon = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         SetResourceReference(BackgroundProperty, "Bg");
         SetResourceReference(ForegroundProperty, "Ink");
 
@@ -76,16 +80,18 @@ sealed class MainWindow : Window
         SystemEvents.UserPreferenceChanged += OnPreference;
 
         var root = new Grid();
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(216) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232) });
         root.ColumnDefinitions.Add(new ColumnDefinition());
         var side = new DockPanel { LastChildFill = true };
-        var brand = Text("wClean", 25, "Ink", true).At(12, 0, 0, 18);
+        var name = Text("wClean", 20, "Ink", true).At(11); name.FontFamily = Display; name.VerticalAlignment = VerticalAlignment.Center;
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 22) };
+        brand.Children.Add(Mark()); brand.Children.Add(name);
         DockPanel.SetDock(brand, Dock.Top);
         var theme = ThemePicker();
         DockPanel.SetDock(theme, Dock.Bottom);
         side.Children.Add(brand); side.Children.Add(theme);
         side.Children.Add(new ScrollViewer { Content = nav, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
-        var sideBox = new Border { Child = side, Padding = new Thickness(12, 22, 12, 16) };
+        var sideBox = new Border { Child = side, Padding = new Thickness(12, 20, 12, 16) };
         sideBox.SetResourceReference(Border.BackgroundProperty, "Side");
         root.Children.Add(sideBox);
         var main = new DockPanel();
@@ -108,7 +114,12 @@ sealed class MainWindow : Window
         Theme(Application.Current.Resources, dark);
         var h = new WindowInteropHelper(this).Handle;
         var v = dark ? 1 : 0;
-        if (h != IntPtr.Zero) DwmSetWindowAttribute(h, 20, ref v, 4);
+        if (h == IntPtr.Zero) return;
+        DwmSetWindowAttribute(h, 20, ref v, 4);
+        // Namnlisten får samma färg som menyn, så att fönstret blir en helhet.
+        var c = ((SolidColorBrush)Application.Current.Resources["Side"]).Color;
+        var rgb = c.R | c.G << 8 | c.B << 16;
+        DwmSetWindowAttribute(h, 35, ref rgb, 4);
     }
     protected override void OnSourceInitialized(EventArgs e) { base.OnSourceInitialized(e); ApplyTheme(); }
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
@@ -194,8 +205,9 @@ sealed class MainWindow : Window
         foreach (var v in views)
         {
             var d = new DockPanel();
-            var badge = Text(v.Badge, 13); DockPanel.SetDock(badge, Dock.Right);
-            d.Children.Add(badge); d.Children.Add(new TextBlock { Text = v.Label });
+            var badge = Text(v.Badge, 12, "Mut"); badge.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(badge, Dock.Right);
+            var icon = Glyph(v.Icon, 16, v == current ? "Pri" : "Mut"); DockPanel.SetDock(icon, Dock.Left);
+            d.Children.Add(badge); d.Children.Add(icon.At(0, 0, 12)); d.Children.Add(new TextBlock { Text = v.Label });
             var r = new RadioButton { Content = d, GroupName = "nav", IsChecked = v == current, IsEnabled = busy is null, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             AutomationProperties.SetName(r, v.Label);
             r.SetResourceReference(StyleProperty, "Nav");
@@ -212,7 +224,7 @@ sealed class MainWindow : Window
         if (busy is not null) return;
         foot.Children.Clear();
         if (!reviewing && current.Pending.Length > 0)
-            foot.Children.Add(Bar("Sel", "Ink", current.Pending, Btn("Rensa val", () => { current.Clear(); Show(); }), Btn("Granska ändringar", () => { toast = ""; current.Review(); }, "Primary")));
+            foot.Children.Add(Bar("Surf", "Ink", current.Pending, Btn("Rensa val", () => { current.Clear(); Show(); }), Btn("Granska ändringar", () => { toast = ""; current.Review(); }, "Primary")));
         if (toast.Length > 0) foot.Children.Add(Bar("Toast", "", toast, Btn("Stäng", () => Toast(""))));
     }
 
@@ -225,8 +237,9 @@ sealed class MainWindow : Window
         AutomationProperties.SetLiveSetting(t, AutomationLiveSetting.Polite);
         t.VerticalAlignment = VerticalAlignment.Center;
         d.Children.Add(t);
-        var b = new Border { Child = d, Padding = new Thickness(44, 12, 44, 12) };
+        var b = new Border { Child = d, Padding = new Thickness(20, 12, 12, 12), Margin = new Thickness(24, 0, 24, 14), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1) };
         b.SetResourceReference(Border.BackgroundProperty, bg);
+        b.SetResourceReference(Border.BorderBrushProperty, ink.Length > 0 ? "Edge" : bg);
         return b;
     }
 
@@ -238,7 +251,7 @@ sealed class MainWindow : Window
         var rows = items.Select(i =>
         {
             var u = Text(i.Undo, 14, i.Ok ? "Ok" : "Warn", !i.Ok); u.TextAlignment = TextAlignment.Right;
-            return (UIElement)Row(i.Name, i.Change, u);
+            return (UIElement)Row(i.Name, i.Change, u, null, Tile(i.Ok ? "\uE7A7" : "\uE7BA", !i.Ok));
         }).ToList();
         if (confirm is not null)
         {
@@ -248,10 +261,7 @@ sealed class MainWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(Btn("Avbryt", () => { reviewing = false; Show(); }));
         buttons.Children.Add(act);
-        var p = Page(title, text, new UIElement[] { Stack(rows.ToArray()).At(0, 18, 0, 20), buttons });
-        p.MaxWidth = 720;
-        p.HorizontalAlignment = HorizontalAlignment.Left;
-        p.MinWidth = 520;
+        var p = Page(title, text, new UIElement[] { Card(rows).At(0, 22, 0, 20), buttons });
         body.Content = p;
         body.ScrollToTop();
         DrawFoot();
@@ -265,11 +275,11 @@ sealed class MainWindow : Window
         busy = new CancellationTokenSource();
         toast = "";
         var label = Text(start, 15, "Bg", true); label.Foreground = Brushes.White;
-        var bar = new ProgressBar { Height = 6, IsIndeterminate = true, BorderThickness = new Thickness(0), Foreground = Hex("#FF7A4D"), Background = Hex("#33FFFFFF") };
+        var bar = new ProgressBar { Height = 6, IsIndeterminate = true, BorderThickness = new Thickness(0), Foreground = Hex(Amber), Background = Hex("#33FFFFFF") };
         Button stop = null!;
         stop = Btn("Avbryt", () => { busy?.Cancel(); stop.IsEnabled = false; label.Text = "Avbryter och återställer"; });
         var d = new DockPanel(); DockPanel.SetDock(stop, Dock.Right); d.Children.Add(stop.At(20)); d.Children.Add(Stack(label, bar.At(0, 8)));
-        var b = new Border { Child = d, Padding = new Thickness(44, 14, 44, 14) }; b.SetResourceReference(Border.BackgroundProperty, "Toast");
+        var b = new Border { Child = d, Padding = new Thickness(20, 14, 14, 14), Margin = new Thickness(24, 0, 24, 14), CornerRadius = new CornerRadius(12) }; b.SetResourceReference(Border.BackgroundProperty, "Toast");
         foot.Children.Clear(); foot.Children.Add(b);
         body.IsEnabled = false; body.Opacity = .5;
         DrawNav();

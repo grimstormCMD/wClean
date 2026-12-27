@@ -11,7 +11,7 @@ namespace WClean.Core;
 
 public sealed class ProcGroup
 {
-    public string Key = "", Name = "";
+    public string Key = "", Name = "", Path = "";
     public double Cpu;
     public long Memory;
     public bool System;
@@ -70,7 +70,7 @@ public static class Perf
                     if (!groups.TryGetValue(key, out var g))
                         groups[key] = g = new ProcGroup { Key = key, Name = key, System = p.SessionId == 0 || IsProtected(key) };
                     g.Memory += p.PrivateMemorySize64;
-                    if (g.Name == key && !g.System && Describe(p) is { } d) g.Name = d;
+                    if (g.Path.Length == 0 && !g.System) { var (name, path) = Describe(p); g.Path = path ?? ""; if (name is not null) g.Name = name; }
                     if (a.TryGetValue(p.Id, out var t0)) g.Cpu += Math.Max(0, (p.TotalProcessorTime - t0).TotalMilliseconds) / total * 100;
                 }
                 catch (Exception e) when (e is Win32Exception or InvalidOperationException) { }
@@ -78,18 +78,18 @@ public static class Perf
     }
 
     // Att läsa filinformation är dyrt, så varje programnamn slås bara upp en gång.
-    static readonly Dictionary<string, string?> Names = new(StringComparer.OrdinalIgnoreCase);
-    static string? Describe(Process p)
+    static readonly Dictionary<string, (string? name, string? path)> Names = new(StringComparer.OrdinalIgnoreCase);
+    static (string? name, string? path) Describe(Process p)
     {
         var key = p.ProcessName;
         if (!Names.TryGetValue(key, out var n)) Names[key] = n = ReadDescription(p);
         return n;
     }
 
-    static string? ReadDescription(Process p)
+    static (string? name, string? path) ReadDescription(Process p)
     {
-        try { var d = p.MainModule?.FileVersionInfo.FileDescription; return string.IsNullOrWhiteSpace(d) ? null : d!.Trim(); }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException or System.IO.FileNotFoundException) { return null; }
+        try { var m = p.MainModule; var d = m?.FileVersionInfo.FileDescription; return (string.IsNullOrWhiteSpace(d) ? null : d!.Trim(), m?.FileName); }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException or System.IO.FileNotFoundException) { return (null, null); }
     }
 
     static Dictionary<int, TimeSpan> Times()
