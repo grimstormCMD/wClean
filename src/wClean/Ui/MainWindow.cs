@@ -310,14 +310,9 @@ sealed class MainWindow : Window
     internal async Task RenderAll(string dir)
     {
         foreach (var v in views) await EnsureLoaded(v);
-        History.Insert(0, new HistoryEntry { Title = "Städning, 328 MB frigjordes", Text = "Temporära filer", Note = "Går inte att ångra" });
-        History.Insert(0, new HistoryEntry { Title = "En inställning ändrades", Text = "Annons-id: av", Reg = new List<RegChange> { new RegChange() } });
         foreach (var dark in new[] { false, true })
         {
             Settings.Theme = dark ? "dark" : "light"; ApplyTheme();
-            Perf.Active = true; current = views[0]; Show(true); await Snap(dir, dark ? "mork-pa" : "ljus-pa"); Perf.Active = false;
-            views.OfType<IsoView>().First().Demo(); current = views[7]; Show(true); await Snap(dir, dark ? "mork-iso" : "ljus-iso");
-            Width = 1020; Height = 560; current = views[0]; Show(true); Toast("Prestandaläget är av. Det som läget ändrade är återställt."); await Snap(dir, dark ? "mork-smal" : "ljus-smal"); Toast(""); Width = 1200; Height = 820;
             for (var i = 0; i < views.Count; i++)
             {
                 current = views[i]; reviewing = false; Show(true);
