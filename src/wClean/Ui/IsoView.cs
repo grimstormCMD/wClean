@@ -37,8 +37,8 @@ sealed class IsoView : View
         if (src is not null)
         {
             var old = src.Build < IsoInfo.Latest;
-            get.Add(Row("Windows 11 Pro", $"Version {src.Version}, {src.Language}, {src.Arch}." + (old ? " Det kan vara en äldre version än 26H2. Hämta en ny på Microsofts sida om du vill ha den senaste." : ""), Text(src.Signed ? "Signerad av Microsoft" : "Saknar Microsofts signatur", 14, src.Signed && !old ? "Ok" : "Warn", !src.Signed), null, Tile("\uE782")));
-            var sha = new TextBox { Text = src.Sha256, IsReadOnly = true, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 13, TextWrapping = TextWrapping.Wrap };
+            get.Add(Row("Windows 11 Pro", $"Version {src.Version}, {src.Language}, {src.Arch}." + (old ? " Det kan vara en äldre version än 26H2. Hämta en ny på Microsofts sida om du vill ha den senaste." : ""), Text(src.Signed ? "Signerad av Microsoft" : "Saknar Microsofts signatur", 14, src.Signed && !old ? "Ok" : "Warn", !src.Signed), null, Tile("\uEA18")));
+            var sha = new TextBox { Padding = new Thickness(0), Margin = new Thickness(-2, 2, 0, 0), Text = src.Sha256, IsReadOnly = true, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 13, TextWrapping = TextWrapping.Wrap };
             sha.SetResourceReference(Control.ForegroundProperty, "Mut");
             get.Add(new Border { Padding = new Thickness(68, 0, 18, 14), Child = Stack(Text("Kontrollsumma att jämföra med Microsofts sida (SHA-256):", 13, "Mut"), sha) });
         }
@@ -68,7 +68,6 @@ sealed class IsoView : View
         return p;
     }
 
-    internal void Demo() => src = new IsoInfo { Path = @"C:\Win11.iso", Version = "10.0.26300.1", Language = "sv-SE", Arch = "x64", Signed = true, Sha256 = new string('A', 64) };
     async void PickFile()
     {
         var d = new OpenFileDialog { Filter = "ISO-filer|*.iso", InitialDirectory = Known.Downloads() ?? "" };

@@ -67,9 +67,9 @@ sealed class HomeView : View
         foreach (var (v, color, name) in parts)
         {
             var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(4), Background = Hex(color), Margin = new Thickness(0, 0, 9, 0) };
-            var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 28, 0) };
+            var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 18, 0) };
             item.Children.Add(dot);
-            item.Children.Add(new TextBlock { Text = $"{v:0} %", Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, Width = 44 });
+            item.Children.Add(new TextBlock { Text = $"{v:0} %", Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, Width = 42 });
             item.Children.Add(new TextBlock { Text = name, Foreground = Hex(Soft) });
             key.Children.Add(item);
         }
@@ -108,7 +108,7 @@ sealed class HomeView : View
             warn = Card(Row("wClean körs med ett annat konto", "Du är inloggad med ett annat konto. Personliga inställningar ändras då för fel användare.", null, null, Tile("\uE7BA", true))).At(0, 0, 0, 14);
         }
         var page = Stack(warn, hero, list);
-        page.Margin = new Thickness(24, 20, 24, 40); page.MaxWidth = 964;
+        page.Margin = new Thickness(24, 20, 24, 40); page.MaxWidth = 940;
         return page;
     }
 

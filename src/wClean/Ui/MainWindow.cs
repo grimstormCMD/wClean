@@ -65,7 +65,7 @@ sealed class MainWindow : Window
         History = store.Load<List<HistoryEntry>>("historik");
         Perf = store.Load<PerfState>("prestandalage");
         Title = "wClean";
-        Width = 1200; Height = 820; MinWidth = 960; MinHeight = 560;
+        Width = 1200; Height = 820; MinWidth = 1020; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         FontSize = 14;
@@ -237,7 +237,7 @@ sealed class MainWindow : Window
         AutomationProperties.SetLiveSetting(t, AutomationLiveSetting.Polite);
         t.VerticalAlignment = VerticalAlignment.Center;
         d.Children.Add(t);
-        var b = new Border { Child = d, Padding = new Thickness(20, 12, 12, 12), Margin = new Thickness(24, 0, 24, 14), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1) };
+        var b = new Border { Child = d, Padding = new Thickness(20, 12, 12, 12), Margin = new Thickness(24, 0, 24, 14), MaxWidth = 940, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1) };
         b.SetResourceReference(Border.BackgroundProperty, bg);
         b.SetResourceReference(Border.BorderBrushProperty, ink.Length > 0 ? "Edge" : bg);
         return b;
@@ -279,7 +279,7 @@ sealed class MainWindow : Window
         Button stop = null!;
         stop = Btn("Avbryt", () => { busy?.Cancel(); stop.IsEnabled = false; label.Text = "Avbryter och återställer"; });
         var d = new DockPanel(); DockPanel.SetDock(stop, Dock.Right); d.Children.Add(stop.At(20)); d.Children.Add(Stack(label, bar.At(0, 8)));
-        var b = new Border { Child = d, Padding = new Thickness(20, 14, 14, 14), Margin = new Thickness(24, 0, 24, 14), CornerRadius = new CornerRadius(12) }; b.SetResourceReference(Border.BackgroundProperty, "Toast");
+        var b = new Border { Child = d, Padding = new Thickness(20, 14, 14, 14), Margin = new Thickness(24, 0, 24, 14), MaxWidth = 940, CornerRadius = new CornerRadius(12) }; b.SetResourceReference(Border.BackgroundProperty, "Toast");
         foot.Children.Clear(); foot.Children.Add(b);
         body.IsEnabled = false; body.Opacity = .5;
         DrawNav();
@@ -310,14 +310,9 @@ sealed class MainWindow : Window
     internal async Task RenderAll(string dir)
     {
         foreach (var v in views) await EnsureLoaded(v);
-        History.Insert(0, new HistoryEntry { Title = "Städning, 328 MB frigjordes", Text = "Temporära filer", Note = "Går inte att ångra" });
-        History.Insert(0, new HistoryEntry { Title = "En inställning ändrades", Text = "Annons-id: av", Reg = new List<RegChange> { new RegChange() } });
         foreach (var dark in new[] { false, true })
         {
             Settings.Theme = dark ? "dark" : "light"; ApplyTheme();
-            Perf.Active = true; current = views[0]; Show(true); await Snap(dir, dark ? "mork-pa" : "ljus-pa"); Perf.Active = false;
-            views.OfType<IsoView>().First().Demo(); current = views[7]; Show(true); await Snap(dir, dark ? "mork-iso" : "ljus-iso");
-            Width = 960; Height = 560; current = views[0]; Show(true); Toast("Prestandaläget är av. Det som läget ändrade är återställt."); await Snap(dir, dark ? "mork-smal" : "ljus-smal"); Toast(""); Width = 1200; Height = 820;
             for (var i = 0; i < views.Count; i++)
             {
                 current = views[i]; reviewing = false; Show(true);

@@ -164,7 +164,7 @@ static class H
         var h = Text(title, 32, "Ink", true); h.FontFamily = Display;
         var i = Text(intro, 15, "Mut").At(0, 6); i.MaxWidth = 640; i.HorizontalAlignment = HorizontalAlignment.Left;
         var p = Stack(new UIElement?[] { h, i }.Concat(kids).ToArray());
-        p.Margin = new Thickness(36, 28, 36, 40);
+        p.Margin = new Thickness(24, 24, 24, 40);
         p.MaxWidth = 940;
         return p;
     }
