@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
-      - run: dotnet test tests/wClean.Tests -f net48 -c Release --logger "console;verbosity=normal"
+      - run: dotnet test tests/wClean.Tests -f net48 -c Release --blame-hang-timeout 4m --logger "console;verbosity=normal"
   app:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -32,7 +32,10 @@ jobs:
         timeout-minutes: 6
         run: |
           New-Item -ItemType Directory bilder | Out-Null
-          Start-Process src/wClean/bin/Release/net48/wClean.exe -ArgumentList '--render', "$pwd\bilder" -Wait
+          $p = Start-Process src/wClean/bin/Release/net48/wClean.exe -ArgumentList '--render', "$pwd\bilder" -PassThru
+          if (-not $p.WaitForExit(240000)) { 'Hängde'; $p.Kill() }
+          "Slutkod $($p.ExitCode)"; Get-ChildItem bilder -Recurse | Select-Object -ExpandProperty FullName
+          Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='.NET Runtime','Application Error'} -MaxEvents 2 -ErrorAction SilentlyContinue | ForEach-Object Message
           if (Test-Path bilder/fel.txt) { Get-Content bilder/fel.txt; exit 1 }
           if ((Get-ChildItem bilder/*.png).Count -lt 18) { exit 1 }
       - uses: actions/upload-artifact@v4
