@@ -15,12 +15,23 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        var i = Array.IndexOf(args, "--render");
+        try { return Start(args, i); }
+        catch (Exception e)
+        {
+            if (i >= 0) File.WriteAllText(Path.Combine(args[i + 1], "fel.txt"), e.ToString());
+            else MessageBox.Show("wClean kunde inte starta.\n\n" + e, "wClean");
+            return 1;
+        }
+    }
+
+    static int Start(string[] args, int i)
+    {
         using var one = new Mutex(true, @"Local\wClean-app", out var first);
         if (!first) { MessageBox.Show("wClean är redan öppet.", "wClean"); return 0; }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Styles.xaml")!)
             app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(s));
-        var i = Array.IndexOf(args, "--render");
         var win = new MainWindow(new Store(i >= 0 ? Path.Combine(args[i + 1], "data") : null));
         app.DispatcherUnhandledException += (_, e) =>
         {
