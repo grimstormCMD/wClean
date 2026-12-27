@@ -145,7 +145,7 @@ public class LogicTests
             Assert.Empty(Files.Walk(d, TimeSpan.FromDays(1), DateTime.Now));
             Assert.Equal(new[] { "a.tmp" }, Files.Walk(d, TimeSpan.FromDays(1), DateTime.Now.AddDays(2)).Select(f => f.Name));
         }
-        finally { Directory.Delete(d, true); Assert.True(File.Exists(Path.Combine(outside, "viktig.txt"))); Directory.Delete(outside, true); }
+        finally { Directory.Delete(Path.Combine(d, "lank")); Directory.Delete(d, true); Assert.True(File.Exists(Path.Combine(outside, "viktig.txt"))); Directory.Delete(outside, true); }
     }
 
     [Fact]

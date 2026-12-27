@@ -14,7 +14,7 @@ public class WindowsTests : IDisposable
     readonly string dir = Path.Combine(Path.GetPathRoot(Path.GetFullPath("."))!, "wclean-test-" + Guid.NewGuid().ToString("N").Substring(0, 8));
     static readonly Progress2 Quiet = new((_, _) => { });
     public WindowsTests() => Directory.CreateDirectory(dir);
-    public void Dispose() { foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(dir, true); }
+    public void Dispose() => Iso.DeleteWork(dir);
     string D(params string[] p) { var x = Path.Combine(new[] { dir }.Concat(p).ToArray()); Directory.CreateDirectory(Path.GetDirectoryName(x)!); return x; }
 
     [Fact]
@@ -35,6 +35,7 @@ public class WindowsTests : IDisposable
         try
         {
             if (p.SessionId == 0) return; // Tjänstsession, där läget aldrig rör något.
+            var before = p.PriorityClass;
             var saved = 0;
             var (s, _) = Perf.Enable(new FakeRegistry(), n => n.Equals("PING", StringComparison.OrdinalIgnoreCase), true, _ => saved++);
             p.Refresh();
@@ -42,7 +43,7 @@ public class WindowsTests : IDisposable
             Assert.Equal(ProcessPriorityClass.Idle, p.PriorityClass);
             Perf.Disable(new FakeRegistry(), s);
             p.Refresh();
-            Assert.Equal(ProcessPriorityClass.Normal, p.PriorityClass);
+            Assert.Equal(before, p.PriorityClass);
         }
         finally { p.Kill(); }
     }

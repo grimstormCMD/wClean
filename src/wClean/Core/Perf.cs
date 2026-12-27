@@ -77,7 +77,16 @@ public static class Perf
         return groups.Values.OrderByDescending(g => g.Cpu).ThenByDescending(g => g.Memory).ToList();
     }
 
+    // Att läsa filinformation är dyrt, så varje programnamn slås bara upp en gång.
+    static readonly Dictionary<string, string?> Names = new(StringComparer.OrdinalIgnoreCase);
     static string? Describe(Process p)
+    {
+        var key = p.ProcessName;
+        if (!Names.TryGetValue(key, out var n)) Names[key] = n = ReadDescription(p);
+        return n;
+    }
+
+    static string? ReadDescription(Process p)
     {
         try { var d = p.MainModule?.FileVersionInfo.FileDescription; return string.IsNullOrWhiteSpace(d) ? null : d!.Trim(); }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or System.IO.FileNotFoundException) { return null; }

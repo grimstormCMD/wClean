@@ -5,29 +5,36 @@ on:
 permissions:
   contents: read
 jobs:
-  windows:
+  test:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet test tests/wClean.Tests -f net48 -c Release --logger "console;verbosity=normal"
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: dotnet build src/wClean -c Release
-      - run: dotnet test tests/wClean.Tests -f net48 -c Release --logger "console;verbosity=normal"
-      - name: Bilder av alla vyer
-        shell: pwsh
-        timeout-minutes: 8
-        run: |
-          New-Item -ItemType Directory bilder | Out-Null
-          $p = Start-Process src/wClean/bin/Release/net48/wClean.exe -ArgumentList '--render', "$pwd\bilder" -PassThru -Wait
-          if (Test-Path bilder/fel.txt) { Get-Content bilder/fel.txt; exit 1 }
-          if ((Get-ChildItem bilder/*.png).Count -lt 18) { exit 1 }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: bilder, path: bilder/*.png }
       - uses: actions/upload-artifact@v4
         with:
           name: wClean
           path: |
             src/wClean/bin/Release/net48/wClean.exe
             src/wClean/bin/Release/net48/wClean.exe.config
+      - name: Bilder av alla vyer
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          New-Item -ItemType Directory bilder | Out-Null
+          Start-Process src/wClean/bin/Release/net48/wClean.exe -ArgumentList '--render', "$pwd\bilder" -Wait
+          if (Test-Path bilder/fel.txt) { Get-Content bilder/fel.txt; exit 1 }
+          if ((Get-ChildItem bilder/*.png).Count -lt 18) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bilder, path: bilder/*.png }

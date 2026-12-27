@@ -23,7 +23,7 @@ sealed class HomeView : View
     readonly WrapPanel key = new();
     bool sampling;
 
-    public HomeView(MainWindow m) : base(m) => timer.Tick += async (_, _) => await Sample();
+    public HomeView(MainWindow m) : base(m) => timer.Tick += async (_, _) => { if (M.IsActive) await Sample(); };
     public override string Label => "Prestanda";
     public override void Hidden() => timer.Stop();
 

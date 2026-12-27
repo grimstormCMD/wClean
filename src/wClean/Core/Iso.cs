@@ -130,15 +130,16 @@ public static class Iso
         finally { p.Step("Tar bort arbetsfiler"); DeleteWork(work); }
     }
 
-    static void DeleteWork(string work)
+    internal static void DeleteWork(string work)
     {
-        foreach (var f in Directory.EnumerateFiles(work, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+        // Filer och mappar från en ISO kan vara skrivskyddade.
+        foreach (var f in new DirectoryInfo(work).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)) f.Attributes = f is DirectoryInfo ? FileAttributes.Directory : FileAttributes.Normal;
         Directory.Delete(work, true);
     }
 
     internal static void Copy(string from, string to, CancellationToken ct, params string[] skip)
     {
-        var r = Run.Exe(Run.System32("robocopy.exe"), $"\"{from.TrimEnd('\\')}\\.\" \"{to.TrimEnd('\\')}\\.\" /E /A-:RSH /R:2 /W:2 /NFL /NDL /NJH /NP" + (skip.Length > 0 ? " /XF " + string.Join(" ", skip) : ""), ct);
+        var r = Run.Exe(Run.System32("robocopy.exe"), $"\"{from.TrimEnd('\\')}\\.\" \"{to.TrimEnd('\\')}\\.\" /E /DCOPY:T /A-:RSH /R:2 /W:2 /NFL /NDL /NJH /NP" + (skip.Length > 0 ? " /XF " + string.Join(" ", skip) : ""), ct);
         if (r.Code >= 8) throw new IOException("Kopieringen misslyckades. " + r.Out.Trim());
     }
 
